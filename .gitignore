@@ -1,0 +1,7 @@
+node_modules/
+web/
+המשחק.html
+.DS_Store
+# תמונות אישיות: לא עולות לרשת
+*.heic
+*.HEIC

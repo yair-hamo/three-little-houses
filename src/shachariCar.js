@@ -1,0 +1,40 @@
+// האוטו של שחרי - לפי הציור שלה: מכונית קלאסית עם שתי דלתות, ידיות וגלגלים שחורים
+import * as THREE from 'three';
+import * as K from './kit.js';
+import { W, every, tween, ease, snd } from './engine.js';
+import { registerCar } from './ori.js';
+const { M, V, mesh, grp, box, rbox, cyl, ball, torus, tube, extrude, CHROME, lerp } = K;
+
+export function buildShachariCar(x, z, yaw) {
+  const g = grp(W.scene, x, 0, z, true), b = grp(g, 0, 0, 0, true), S = 0.0031, HW = 0.98, Z = px => (px - 750) * S, Y = py => (950 - py) * S, P = q => q.map(p => new THREE.Vector2(Z(p[0]), Y(p[1])));
+  const paint = M('#35b5b0', { phys: true, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.3 }), cream = M('#fff3dc', { roughness: 0.4, side: THREE.DoubleSide }), sheet = M('#35b5b0', { roughness: 0.45, side: THREE.DoubleSide }); cream.shadowSide = sheet.shadowSide = THREE.BackSide;
+  const glass = new THREE.MeshBasicMaterial({ color: '#d5f3ff', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
+  // קו המתאר מהציור, מהאחור (שמאל) לחזית (ימין)
+  const trunk = [[36, 760], [22, 690], [24, 630], [50, 575], [125, 514], [240, 487], [370, 480], [425, 466]], rear = [[425, 466], [540, 370], [620, 319], [700, 264]], roof = [[700, 264], [765, 240], [860, 243], [960, 281]], front = [[960, 281], [1040, 342], [1130, 432], [1190, 472]], hood = [[1190, 472], [1265, 487], [1385, 491], [1448, 524], [1466, 600], [1474, 690], [1472, 760]];
+  const D1 = [[848, 268], [940, 305], [1028, 376], [1038, 414], [1106, 492], [1146, 580], [1118, 648], [960, 668], [880, 660], [840, 628], [836, 430], [848, 268]], D2 = [[822, 268], [770, 264], [680, 305], [545, 392], [502, 465], [483, 600], [498, 686], [605, 704], [740, 690], [826, 660], [816, 520], [818, 420], [822, 268]];
+  const W1 = [[856, 288], [930, 314], [1008, 374], [1016, 402], [852, 411]], W2 = [[812, 285], [768, 282], [695, 318], [566, 402], [528, 448], [808, 411]], poly = (pts, C = THREE.Shape) => { const s = new C(), q = P(pts); s.moveTo(q[0].x, q[0].y); q.slice(1).forEach(p => s.lineTo(p.x, p.y)); s.closePath(); return s; }, smooth = (pts, C = THREE.Shape) => { const s = new C(), q = P(pts), i = pts.length - 3; s.moveTo(q[0].x, q[0].y); s.splineThru(q.slice(1, i)); s.lineTo(q[i].x, q[i].y); q.slice(i + 1).forEach(p => s.lineTo(p.x, p.y)); return s; };
+  const sil = () => { const s = new THREE.Shape(), t = P(trunk), wy = 0.4, r = 0.46; s.moveTo(t[0].x, t[0].y); s.splineThru(t.slice(1)); for (const q of [rear, roof, front, hood]) s.splineThru(P(q).slice(1)); const bot = Y(790); s.lineTo(P(hood).at(-1).x, bot); for (const px of [1315, 200]) { const a = Math.asin((bot - wy) / r), c = Z(px), dx = Math.cos(a) * r; s.lineTo(c + dx, bot); s.absarc(c, wy, r, a, Math.PI - a, false); } s.lineTo(t[0].x, bot); s.closePath(); return s; };
+  const doors = [];
+  for (const s of [-1, 1]) {
+    const q = grp(b, s > 0 ? HW : -HW + 0.12, 0, 0); q.rotation.y = -Math.PI / 2; const sh = sil(); sh.holes.push(smooth(D1, THREE.Path), smooth(D2, THREE.Path)); q.add(extrude(sh, 0.12, paint, 0, 0, 0, 0.035));
+    for (const [D, Wn, hx, hd] of [[D1, W1, 1140, [892, 512]], [D2, W2, 826, [540, 547]]]) { // הציר בצד הקדמי של כל דלת
+      const pv = grp(b, s * (HW - 0.06), 0, Z(hx), true), q2 = grp(pv, s > 0 ? 0.06 : 0.06, 0, -Z(hx)); q2.rotation.y = -Math.PI / 2; const d = smooth(D); d.holes.push(poly(Wn, THREE.Path)); q2.add(extrude(d, 0.12, paint, 0, 0, 0, 0.02, 0.004)); const gl = mesh(new THREE.ShapeGeometry(poly(Wn)), glass, 0, 0, 0.06); gl.castShadow = false; q2.add(gl);
+      pv.add(rbox(0.045, 0.05, 0.19, 0.02, CHROME(), s * 0.085, Y(hd[1]), Z(hd[0]) - Z(hx))); const tr = P([...Wn, Wn[0]]).map(p => [s * 0.066, p.y, p.x - Z(hx)]); for (let i = 1; i < tr.length; i++) { const a = V(...tr[i - 1]), c = V(...tr[i]), m = cyl(0.014, 0.014, a.distanceTo(c), CHROME(), 0, 0, 0, 0, 0, 0, 8); m.position.copy(a).add(c).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), c.clone().sub(a).normalize()); pv.add(m); }
+      doors.push({ pv, s });
+    }
+    b.add(rbox(0.03, 0.045, 2.4, 0.012, CHROME(), s * (HW + 0.012), Y(745), 0.05));
+  }
+  const strip = (pts, mat, w = HW - 0.11) => { const c = new THREE.SplineCurve(P(pts)).getPoints(16), pos = [], idx = []; c.forEach((p, i) => { pos.push(-w, p.y - 0.012, p.x, w, p.y - 0.012, p.x); if (i < c.length - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }); const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = mesh(ge, mat); if (mat === glass) m.castShadow = false; return m; };
+  b.add(strip(trunk, sheet), strip(rear, glass), strip(roof, cream), strip(front, glass), strip(hood, sheet), box(HW * 2 - 0.2, 0.06, 2.5, M('#2b7f7c'), 0, 0.6, 0.05), box(HW * 2 - 0.2, 0.55, 0.06, M('#2b7f7c'), 0, 0.9, Z(1165)), box(HW * 2 - 0.2, 0.55, 0.06, M('#2b7f7c'), 0, 0.9, Z(470)));
+  for (const [y, zz, l] of [[0.6, Z(1462) + 0.02, 1], [0.6, Z(24) - 0.02, 0]]) b.add(rbox(HW * 2 + 0.06, 0.2, 0.16, 0.07, CHROME(), 0, y - 0.035, zz)); for (let i = 0; i < 5; i++) b.add(rbox(0.72 - Math.abs(i - 2) * 0.05, 0.03, 0.04, 0.012, CHROME(), 0, 0.78 + i * 0.06, Z(1474) + 0.015));
+  const hl = new THREE.MeshStandardMaterial({ color: '#fffbe6', emissive: '#ffe9a0', emissiveIntensity: 0.4 }), tl = new THREE.MeshStandardMaterial({ color: '#ff5a5a', emissive: '#ff2a2a', emissiveIntensity: 0.3 }); every(() => { hl.emissiveIntensity = 0.4 + W.night * 2; tl.emissiveIntensity = 0.3 + W.night * 1.3; });
+  for (const s of [-1, 1]) b.add(torus(0.155, 0.03, CHROME(), s * 0.68, Y(555), Z(1462)), ball(0.15, hl, s * 0.68, Y(555), Z(1458), 1, 1, 0.55), rbox(0.26, 0.13, 0.06, 0.03, tl, s * 0.7, Y(640), Z(24) - 0.01));
+  for (const [zz, r] of [[Z(1462) + 0.112, 0], [Z(24) - 0.112, Math.PI]]) { const p = mesh(new THREE.PlaneGeometry(0.6, 0.17), M('#ffffff', { map: K.textTex('שחרי', { w: 320, h: 90, bg: '#ffd84a', fg: '#3a2a10', size: 68 }) }), 0, 0.6, zz, 0, r, 0); p.castShadow = false; b.add(p); }
+  // מושבים והגה
+  const seats = [], sm = M('#fff3dc', { roughness: 0.8 }), pp = M('#f3a68f', { roughness: 0.8 }); for (const px of [890, 655]) for (const s of [1, -1]) { const q = grp(b, s * 0.42, 1.0, Z(px)); q.add(rbox(0.66, 0.5, 0.5, 0.07, sm, 0, -0.2, 0.04), rbox(0.64, 0.6, 0.13, 0.06, sm, 0, 0.32, -0.24, -0.1), rbox(0.5, 0.42, 0.05, 0.02, pp, 0, 0.32, -0.165, -0.1)); seats.push(V(s * 0.42, 1.08, Z(px) + 0.03)); }
+  const wh0 = grp(b, 0.42, 1.4, Z(997), true); wh0.rotation.x = -0.45; const sw = grp(wh0, 0, 0, 0, true); sw.add(torus(0.18, 0.022, M('#fff3dc'), 0, 0, 0), box(0.34, 0.03, 0.02, CHROME(), 0, 0, 0), ball(0.045, M('#f3a68f'), 0, 0, 0)); b.add(rbox(HW * 2 - 0.26, 0.22, 0.2, 0.06, cream, 0, 1.33, Z(1130)), cyl(0.02, 0.02, 0.5, CHROME(), 0.42, 1.32, Z(997) + 0.22, 1.1));
+  // גלגלים שחורים עם מרכז לבן, כמו בציור
+  const wheels = []; for (const s of [-1, 1]) for (const px of [1315, 200]) { const w = grp(g, s * 0.88, 0.4, Z(px), true), r = grp(w, 0, 0, 0, true); r.add(cyl(0.4, 0.4, 0.22, M('#2a2630', { roughness: 0.9 }), 0, 0, 0, 0, 0, Math.PI / 2, 40), torus(0.34, 0.06, M('#2a2630', { roughness: 0.9 }), s * 0.09, 0, 0, 0, Math.PI / 2), cyl(0.17, 0.17, 0.25, M('#ffffff', { roughness: 0.3 }), 0, 0, 0, 0, 0, Math.PI / 2, 28), cyl(0.07, 0.07, 0.28, CHROME(), 0, 0, 0, 0, 0, Math.PI / 2)); for (let i = 0; i < 5; i++) r.add(ball(0.018, CHROME(), s * 0.128, Math.cos(i * 1.257) * 0.12, Math.sin(i * 1.257) * 0.12)); wheels.push({ w, r, front: px === 1315 }); }
+  K.bake(g); const car = registerCar({ id: 'shachari', g, b, wheels, sw, seats, yaw, name: 'האוטו של שחרי', label: 'לנסוע באוטו של שחרי', hw: 1.0, hl: 2.3, off: 1.15, tail: 2.4, camY: 1.7 });
+  car.openDoors = () => { snd.play('door'); tween(1.5, t => { const e = t < 0.3 ? ease(t / 0.3) : t < 0.65 ? 1 : 1 - ease((t - 0.65) / 0.35); for (const d of doors) d.pv.rotation.y = -d.s * 1.05 * e; }, () => snd.play('put')); }; return car;
+}

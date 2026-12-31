@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>משחק אחיות - שחרי, הדר ואורי</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bubbles"></div>
+<header id="hud" hidden>
+  <div id="girls" role="group" aria-label="בחירת דמות"></div>
+  <div id="stat">
+    <div id="purse" aria-live="polite"><i class="coin"></i><b id="coins">0</b></div>
+    <div id="clock" title="כמה זמן נשאר היום"><span>נשאר היום</span><b>30:00</b></div>
+    <button id="bFull">מסך מלא</button>
+  </div>
+</header>
+<nav id="tools" hidden>
+  <button id="bMore" aria-expanded="false">תפריט</button>
+  <button id="bMath" class="hot">חידה!</button>
+  <button id="bPar">פרשת השבוע</button>
+  <button id="bEn">אנגלית</button>
+  <button id="bWild">טבע</button>
+  <button id="bCall">לקרוא לאחיות</button>
+  <button id="bGo" aria-expanded="false">לאן הולכים?</button>
+  <button id="bNight">לילה</button>
+  <button id="bEye">דרך העיניים</button>
+  <button id="bSnd">להשתיק</button>
+  <button id="bHelp">עזרה</button>
+</nav>
+<div id="places" hidden></div>
+<div id="prompt" hidden><button id="pE"><kbd>E</kbd><span></span></button><button id="pQ"><kbd>Q</kbd><span></span></button></div>
+<div id="rbar" hidden><button id="rStop">אחר כך</button></div>
+<div id="en" role="region" aria-label="אנגלית" hidden></div>
+<div id="toast" role="status"></div>
+<div id="stick" hidden><i></i></div><button id="jump" hidden>קפיצה</button>
+<section id="intro" class="loading">
+  <h1>משחק אחיות<span>שחרי, הדר ואורי</span></h1>
+  <div id="pick"></div>
+  <div id="ring" role="progressbar" aria-label="המשחק נטען" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="hf r"><i></i></i><i class="hf l"><i></i></i><i class="cap"></i><i class="cap hd"></i><b dir="ltr">0%</b></div>
+  <p id="load" hidden></p>
+</section>
+<section id="help" hidden><div>
+  <h2>איך משחקים?</h2>
+  <dl class="touch">
+    <dt>העיגול משמאל</dt><dd>גוררים אותו כדי ללכת</dd>
+    <dt>גרירה על המסך</dt><dd>להסתכל מכל כיוון. שתי אצבעות מקרבות</dd>
+    <dt>נגיעה במקום או בחפץ</dt><dd>הולכים לשם, או מפעילים אותו</dd>
+    <dt>הכפתורים שמופיעים</dt><dd>לפתוח, לשבת, להרים, לנהוג</dd>
+    <dt>תפריט</dt><dd>אנגלית, טבע, פרשת השבוע, מקומות ועוד</dd>
+    <dt>חידה!</dt><dd>נוגעים בבועה עם התשובה הנכונה. כל פתרון שווה כסף לחנות</dd>
+    <dt>השעון למעלה</dt><dd>לכל אחת יש חצי שעה ביום</dd>
+  </dl>
+  <dl class="desk">
+    <dt>חצים או WASD</dt><dd>ללכת. עם Shift רצים</dd>
+    <dt>גרירה בעכבר</dt><dd>להסתובב ולהסתכל מכל כיוון. גלגלת מקרבת</dd>
+    <dt>לחיצה על מקום</dt><dd>הולכים לשם לבד. לחיצה על חפץ מפעילה אותו</dd>
+    <dt>רווח</dt><dd>לקפוץ. על המיטה והטרמפולינה זה הכי כיף</dd>
+    <dt>E</dt><dd>לפתוח, להדליק, לשבת, לנהוג</dd>
+    <dt>Q</dt><dd>להרים חפץ או להניח אותו</dd>
+    <dt>קוביות עם סימן שאלה</dt><dd>חידות חשבון. הולכים אל הבועה עם התשובה, או לוחצים 1, 2, 3. כל פתרון שווה כסף לחנות</dd>
+    <dt>השעון למעלה</dt><dd>לכל אחת יש חצי שעה ביום. כשעוצרים להפסקה, השעון עוצר אחרי שתי דקות</dd>
+    <dt>הספר הגדול בגינה</dt><dd>בכל שבוע מחכה בו פרשת השבוע, עם שאלה אחת ופרס</dd>
+    <dt>אנגלית וטבע</dt><dd>שומעים מילה באנגלית ומחפשים את החפץ, או מגלים חיות ופרחים שמסתתרים בגינה</dd>
+  </dl>
+  <button id="helpX">יאללה, לשחק</button><button id="bGfx" class="prnt">גרפיקה</button><button id="bPrnt" class="prnt">להורים</button>
+</div></section>
+<section id="card" role="dialog" hidden></section>
+<section id="home" role="dialog" aria-label="מסך מלא" hidden><div>
+  <h2>איך עוברים למסך מלא?</h2>
+  <p class="ios">באייפון הדפדפן לא מרשה לאתרים להיפתח במסך מלא, אבל אפשר לפתוח את המשחק מהמסך הראשי, כמו אפליקציה:</p>
+  <ol class="ios"><li>לוחצים על כפתור השיתוף של הדפדפן (ריבוע עם חץ למעלה)</li><li>בוחרים ״הוספה למסך הבית״</li><li>פותחים את המשחק מהסמל החדש</li></ol>
+  <p class="andr">הדפדפן הזה לא מרשה לעבור למסך מלא מתוך הדף. אפשר לפתוח את המשחק מהמסך הראשי, כמו אפליקציה:</p>
+  <ol class="andr"><li>פותחים את התפריט של הדפדפן</li><li>בוחרים ״הוספה למסך הבית״</li><li>פותחים את המשחק מהסמל החדש</li></ol>
+  <p>כדאי לעשות את זה לפני שמתחילים לאסוף מטבעות: ייתכן שהמשחק מהסמל החדש יתחיל שמירה חדשה.</p>
+  <button id="homeX">הבנתי</button>
+</div></section>
+<section id="book" role="dialog" aria-label="פרשת השבוע" hidden></section>
+<section id="over" role="dialog" aria-label="נגמר הזמן להיום" hidden></section>
+<div id="fade"></div>
+<script>/*JS*/</script>
+</body>
+</html>
